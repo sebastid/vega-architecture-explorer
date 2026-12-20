@@ -1,8 +1,8 @@
 {
   "$schema": "https://vega.github.io/schema/vega/v5.json",
-  "description": "Vega Architecture Explorer \u2013 reactive relationship traversal",
-  "width": 880,
-  "height": 700,
+  "description": "Vega Architecture Explorer \u2013 bounded directed multi-hop path traversal and graph",
+  "width": 1070,
+  "height": 1080,
   "padding": 0,
   "autosize": {
     "type": "none",
@@ -22,12 +22,26 @@
       "value": "All"
     },
     {
+      "name": "maxHops",
+      "value": 1
+    },
+    {
+      "name": "nodeSelection",
+      "value": "",
+      "on": [
+        {
+          "events": "@graphNode:click, @graphLabel:click",
+          "update": "datum.obj_type + '|' + datum.obj_id + '|' + now()"
+        }
+      ]
+    },
+    {
       "name": "rowHeight",
       "value": 38
     },
     {
       "name": "height",
-      "update": "306 + max(1,length(data('matched')))*rowHeight"
+      "update": "626 + max(1,length(data('matched')))*rowHeight"
     }
   ],
   "data": [
@@ -200,16 +214,97 @@
           "from_obj_type": "Document",
           "to_obj_type": "Device",
           "rel_info_filter": "router"
+        },
+        {
+          "from_obj_id": "V01",
+          "to_obj_id": "V03",
+          "from_obj_type": "Device",
+          "to_obj_type": "Device",
+          "rel_info_filter": "switch"
+        },
+        {
+          "from_obj_id": "V02",
+          "to_obj_id": "V03",
+          "from_obj_type": "Device",
+          "to_obj_type": "Device",
+          "rel_info_filter": "switch"
+        },
+        {
+          "from_obj_id": "V03",
+          "to_obj_id": "V04",
+          "from_obj_type": "Device",
+          "to_obj_type": "Device",
+          "rel_info_filter": "router"
+        },
+        {
+          "from_obj_id": "V04",
+          "to_obj_id": "V06",
+          "from_obj_type": "Device",
+          "to_obj_type": "Device",
+          "rel_info_filter": "firewall"
+        },
+        {
+          "from_obj_id": "V01",
+          "to_obj_id": "V05",
+          "from_obj_type": "Device",
+          "to_obj_type": "Device",
+          "rel_info_filter": "storage"
+        },
+        {
+          "from_obj_id": "V05",
+          "to_obj_id": "V07",
+          "from_obj_type": "Device",
+          "to_obj_type": "Device",
+          "rel_info_filter": "tape"
+        },
+        {
+          "from_obj_id": "V02",
+          "to_obj_id": "V05",
+          "from_obj_type": "Device",
+          "to_obj_type": "Device",
+          "rel_info_filter": "storage"
+        },
+        {
+          "from_obj_id": "V04",
+          "to_obj_id": "V03",
+          "from_obj_type": "Device",
+          "to_obj_type": "Device",
+          "rel_info_filter": "switch"
         }
       ]
     },
     {
-      "name": "matched",
+      "name": "adjacency",
       "source": "relationships",
       "transform": [
         {
           "type": "filter",
-          "expr": "datum.from_obj_type === 'Document' && datum.to_obj_type === 'Device' && (deviceType === 'All' || datum.rel_info_filter === deviceType)"
+          "expr": "datum.from_obj_type === 'Device' && datum.to_obj_type === 'Device'"
+        },
+        {
+          "type": "aggregate",
+          "groupby": [
+            "from_obj_id"
+          ],
+          "fields": [
+            "from_obj_id"
+          ],
+          "ops": [
+            "values"
+          ],
+          "as": [
+            "edges"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hop1",
+      "source": "relationships",
+      "transform": [
+        {
+          "type": "filter",
+          "expr": "datum.from_obj_type === 'Document' && datum.to_obj_type === 'Device'"
         },
         {
           "type": "lookup",
@@ -243,29 +338,304 @@
         },
         {
           "type": "filter",
+          "expr": "isValid(datum.document_name) && isValid(datum.device_name)"
+        },
+        {
+          "type": "formula",
+          "as": "device1_id",
+          "expr": "datum.to_obj_id"
+        },
+        {
+          "type": "formula",
+          "as": "device1_name",
+          "expr": "datum.device_name"
+        },
+        {
+          "type": "formula",
+          "as": "hops",
+          "expr": "1"
+        },
+        {
+          "type": "formula",
+          "as": "path_ids",
+          "expr": "datum.from_obj_id + ' \u2192 ' + datum.device1_id"
+        },
+        {
+          "type": "formula",
+          "as": "path_names",
+          "expr": "datum.document_name + ' \u2192 ' + datum.device1_name"
+        },
+        {
+          "type": "formula",
+          "as": "device_path",
+          "expr": "datum.device1_name"
+        },
+        {
+          "type": "formula",
+          "as": "graphNodeKeys",
+          "expr": "['0|' + datum.from_obj_id, '1|' + datum.device1_id]"
+        },
+        {
+          "type": "formula",
+          "as": "graphEdgeKeys",
+          "expr": "['0|' + datum.from_obj_id + '>' + '1|' + datum.device1_id]"
+        }
+      ]
+    },
+    {
+      "name": "hop2",
+      "source": "hop1",
+      "transform": [
+        {
+          "type": "lookup",
+          "from": "adjacency",
+          "key": "from_obj_id",
+          "fields": [
+            "device1_id"
+          ],
+          "values": [
+            "edges"
+          ],
+          "as": [
+            "nextEdges"
+          ],
+          "default": []
+        },
+        {
+          "type": "flatten",
+          "fields": [
+            "nextEdges"
+          ],
+          "as": [
+            "nextEdge"
+          ]
+        },
+        {
+          "type": "filter",
+          "expr": "isValid(datum.nextEdge) && datum.nextEdge.to_obj_id !== datum.device1_id"
+        },
+        {
+          "type": "formula",
+          "as": "device2_id",
+          "expr": "datum.nextEdge.to_obj_id"
+        },
+        {
+          "type": "formula",
+          "as": "to_obj_id",
+          "expr": "datum.device2_id"
+        },
+        {
+          "type": "formula",
+          "as": "rel_info_filter",
+          "expr": "datum.nextEdge.rel_info_filter"
+        },
+        {
+          "type": "lookup",
+          "from": "devices",
+          "key": "obj_id",
+          "fields": [
+            "to_obj_id"
+          ],
+          "values": [
+            "name"
+          ],
+          "as": [
+            "device_name"
+          ],
+          "default": null
+        },
+        {
+          "type": "filter",
+          "expr": "isValid(datum.device_name)"
+        },
+        {
+          "type": "formula",
+          "as": "device2_name",
+          "expr": "datum.device_name"
+        },
+        {
+          "type": "formula",
+          "as": "hops",
+          "expr": "2"
+        },
+        {
+          "type": "formula",
+          "as": "path_ids",
+          "expr": "datum.from_obj_id + ' \u2192 ' + datum.device1_id + ' \u2192 ' + datum.device2_id"
+        },
+        {
+          "type": "formula",
+          "as": "path_names",
+          "expr": "datum.document_name + ' \u2192 ' + datum.device1_name + ' \u2192 ' + datum.device2_name"
+        },
+        {
+          "type": "formula",
+          "as": "device_path",
+          "expr": "datum.device1_name + ' \u2192 ' + datum.device2_name"
+        },
+        {
+          "type": "formula",
+          "as": "graphNodeKeys",
+          "expr": "['0|' + datum.from_obj_id, '1|' + datum.device1_id, '2|' + datum.device2_id]"
+        },
+        {
+          "type": "formula",
+          "as": "graphEdgeKeys",
+          "expr": "['0|' + datum.from_obj_id + '>' + '1|' + datum.device1_id, '1|' + datum.device1_id + '>' + '2|' + datum.device2_id]"
+        }
+      ]
+    },
+    {
+      "name": "hop3",
+      "source": "hop2",
+      "transform": [
+        {
+          "type": "lookup",
+          "from": "adjacency",
+          "key": "from_obj_id",
+          "fields": [
+            "device2_id"
+          ],
+          "values": [
+            "edges"
+          ],
+          "as": [
+            "nextEdges"
+          ],
+          "default": []
+        },
+        {
+          "type": "flatten",
+          "fields": [
+            "nextEdges"
+          ],
+          "as": [
+            "nextEdge"
+          ]
+        },
+        {
+          "type": "filter",
+          "expr": "isValid(datum.nextEdge) && datum.nextEdge.to_obj_id !== datum.device1_id && datum.nextEdge.to_obj_id !== datum.device2_id"
+        },
+        {
+          "type": "formula",
+          "as": "device3_id",
+          "expr": "datum.nextEdge.to_obj_id"
+        },
+        {
+          "type": "formula",
+          "as": "to_obj_id",
+          "expr": "datum.device3_id"
+        },
+        {
+          "type": "formula",
+          "as": "rel_info_filter",
+          "expr": "datum.nextEdge.rel_info_filter"
+        },
+        {
+          "type": "lookup",
+          "from": "devices",
+          "key": "obj_id",
+          "fields": [
+            "to_obj_id"
+          ],
+          "values": [
+            "name"
+          ],
+          "as": [
+            "device_name"
+          ],
+          "default": null
+        },
+        {
+          "type": "filter",
+          "expr": "isValid(datum.device_name)"
+        },
+        {
+          "type": "formula",
+          "as": "device3_name",
+          "expr": "datum.device_name"
+        },
+        {
+          "type": "formula",
+          "as": "hops",
+          "expr": "3"
+        },
+        {
+          "type": "formula",
+          "as": "path_ids",
+          "expr": "datum.from_obj_id + ' \u2192 ' + datum.device1_id + ' \u2192 ' + datum.device2_id + ' \u2192 ' + datum.device3_id"
+        },
+        {
+          "type": "formula",
+          "as": "path_names",
+          "expr": "datum.document_name + ' \u2192 ' + datum.device1_name + ' \u2192 ' + datum.device2_name + ' \u2192 ' + datum.device3_name"
+        },
+        {
+          "type": "formula",
+          "as": "device_path",
+          "expr": "datum.device1_name + ' \u2192 ' + datum.device2_name + ' \u2192 ' + datum.device3_name"
+        },
+        {
+          "type": "formula",
+          "as": "graphNodeKeys",
+          "expr": "['0|' + datum.from_obj_id, '1|' + datum.device1_id, '2|' + datum.device2_id, '3|' + datum.device3_id]"
+        },
+        {
+          "type": "formula",
+          "as": "graphEdgeKeys",
+          "expr": "['0|' + datum.from_obj_id + '>' + '1|' + datum.device1_id, '1|' + datum.device1_id + '>' + '2|' + datum.device2_id, '2|' + datum.device2_id + '>' + '3|' + datum.device3_id]"
+        }
+      ]
+    },
+    {
+      "name": "allPaths",
+      "source": [
+        "hop1",
+        "hop2",
+        "hop3"
+      ]
+    },
+    {
+      "name": "matched",
+      "source": "allPaths",
+      "transform": [
+        {
+          "type": "filter",
+          "expr": "datum.hops <= maxHops && (deviceType === 'All' || datum.rel_info_filter === deviceType)"
+        },
+        {
+          "type": "filter",
           "expr": "isValid(datum.document_name) && isValid(datum.device_name) && (indexof(lower(datum.document_name),lower(documentSearch))>=0 || indexof(lower(datum.from_obj_id),lower(documentSearch))>=0) && (indexof(lower(datum.device_name),lower(deviceSearch))>=0 || indexof(lower(datum.to_obj_id),lower(deviceSearch))>=0)"
         },
         {
-          "type": "collect",
+          "type": "window",
           "sort": {
             "field": [
               "document_name",
-              "device_name"
+              "hops",
+              "device_name",
+              "path_ids"
             ],
             "order": [
               "ascending",
+              "ascending",
+              "ascending",
               "ascending"
             ]
-          }
-        },
-        {
-          "type": "window",
+          },
           "ops": [
             "row_number"
           ],
           "as": [
             "row"
           ]
+        },
+        {
+          "type": "collect",
+          "sort": {
+            "field": "row"
+          }
         }
       ]
     },
@@ -360,6 +730,412 @@
           ]
         }
       ]
+    },
+    {
+      "name": "nodeCatalog",
+      "values": [
+        {
+          "key": "0|D01",
+          "obj_id": "D01",
+          "name": "Network Architecture",
+          "obj_type": "Document",
+          "category": "document",
+          "level": 0,
+          "slot": 0
+        },
+        {
+          "key": "0|D02",
+          "obj_id": "D02",
+          "name": "Security Policy",
+          "obj_type": "Document",
+          "category": "document",
+          "level": 0,
+          "slot": 1
+        },
+        {
+          "key": "0|D03",
+          "obj_id": "D03",
+          "name": "Backup Strategy",
+          "obj_type": "Document",
+          "category": "document",
+          "level": 0,
+          "slot": 2
+        },
+        {
+          "key": "0|D04",
+          "obj_id": "D04",
+          "name": "Infrastructure Design",
+          "obj_type": "Document",
+          "category": "document",
+          "level": 0,
+          "slot": 3
+        },
+        {
+          "key": "0|D05",
+          "obj_id": "D05",
+          "name": "Disaster Recovery",
+          "obj_type": "Document",
+          "category": "document",
+          "level": 0,
+          "slot": 4
+        },
+        {
+          "key": "0|D06",
+          "obj_id": "D06",
+          "name": "Operations Manual",
+          "obj_type": "Document",
+          "category": "document",
+          "level": 0,
+          "slot": 5
+        },
+        {
+          "key": "1|V01",
+          "obj_id": "V01",
+          "name": "SRV-01",
+          "obj_type": "Device",
+          "category": "server",
+          "level": 1,
+          "slot": 0
+        },
+        {
+          "key": "1|V02",
+          "obj_id": "V02",
+          "name": "SRV-02",
+          "obj_type": "Device",
+          "category": "server",
+          "level": 1,
+          "slot": 1
+        },
+        {
+          "key": "1|V03",
+          "obj_id": "V03",
+          "name": "SW-01",
+          "obj_type": "Device",
+          "category": "switch",
+          "level": 1,
+          "slot": 2
+        },
+        {
+          "key": "1|V04",
+          "obj_id": "V04",
+          "name": "RTR-01",
+          "obj_type": "Device",
+          "category": "router",
+          "level": 1,
+          "slot": 3
+        },
+        {
+          "key": "1|V05",
+          "obj_id": "V05",
+          "name": "SAN-01",
+          "obj_type": "Device",
+          "category": "storage",
+          "level": 1,
+          "slot": 4
+        },
+        {
+          "key": "1|V06",
+          "obj_id": "V06",
+          "name": "FW-01",
+          "obj_type": "Device",
+          "category": "firewall",
+          "level": 1,
+          "slot": 5
+        },
+        {
+          "key": "1|V07",
+          "obj_id": "V07",
+          "name": "TAPE-01",
+          "obj_type": "Device",
+          "category": "tape",
+          "level": 1,
+          "slot": 6
+        },
+        {
+          "key": "2|V01",
+          "obj_id": "V01",
+          "name": "SRV-01",
+          "obj_type": "Device",
+          "category": "server",
+          "level": 2,
+          "slot": 0
+        },
+        {
+          "key": "2|V02",
+          "obj_id": "V02",
+          "name": "SRV-02",
+          "obj_type": "Device",
+          "category": "server",
+          "level": 2,
+          "slot": 1
+        },
+        {
+          "key": "2|V03",
+          "obj_id": "V03",
+          "name": "SW-01",
+          "obj_type": "Device",
+          "category": "switch",
+          "level": 2,
+          "slot": 2
+        },
+        {
+          "key": "2|V04",
+          "obj_id": "V04",
+          "name": "RTR-01",
+          "obj_type": "Device",
+          "category": "router",
+          "level": 2,
+          "slot": 3
+        },
+        {
+          "key": "2|V05",
+          "obj_id": "V05",
+          "name": "SAN-01",
+          "obj_type": "Device",
+          "category": "storage",
+          "level": 2,
+          "slot": 4
+        },
+        {
+          "key": "2|V06",
+          "obj_id": "V06",
+          "name": "FW-01",
+          "obj_type": "Device",
+          "category": "firewall",
+          "level": 2,
+          "slot": 5
+        },
+        {
+          "key": "2|V07",
+          "obj_id": "V07",
+          "name": "TAPE-01",
+          "obj_type": "Device",
+          "category": "tape",
+          "level": 2,
+          "slot": 6
+        },
+        {
+          "key": "3|V01",
+          "obj_id": "V01",
+          "name": "SRV-01",
+          "obj_type": "Device",
+          "category": "server",
+          "level": 3,
+          "slot": 0
+        },
+        {
+          "key": "3|V02",
+          "obj_id": "V02",
+          "name": "SRV-02",
+          "obj_type": "Device",
+          "category": "server",
+          "level": 3,
+          "slot": 1
+        },
+        {
+          "key": "3|V03",
+          "obj_id": "V03",
+          "name": "SW-01",
+          "obj_type": "Device",
+          "category": "switch",
+          "level": 3,
+          "slot": 2
+        },
+        {
+          "key": "3|V04",
+          "obj_id": "V04",
+          "name": "RTR-01",
+          "obj_type": "Device",
+          "category": "router",
+          "level": 3,
+          "slot": 3
+        },
+        {
+          "key": "3|V05",
+          "obj_id": "V05",
+          "name": "SAN-01",
+          "obj_type": "Device",
+          "category": "storage",
+          "level": 3,
+          "slot": 4
+        },
+        {
+          "key": "3|V06",
+          "obj_id": "V06",
+          "name": "FW-01",
+          "obj_type": "Device",
+          "category": "firewall",
+          "level": 3,
+          "slot": 5
+        },
+        {
+          "key": "3|V07",
+          "obj_id": "V07",
+          "name": "TAPE-01",
+          "obj_type": "Device",
+          "category": "tape",
+          "level": 3,
+          "slot": 6
+        }
+      ]
+    },
+    {
+      "name": "layers",
+      "values": [
+        {
+          "level": 0,
+          "title": "Document"
+        },
+        {
+          "level": 1,
+          "title": "Hop 1"
+        },
+        {
+          "level": 2,
+          "title": "Hop 2"
+        },
+        {
+          "level": 3,
+          "title": "Hop 3"
+        }
+      ],
+      "transform": [
+        {
+          "type": "filter",
+          "expr": "datum.level<=maxHops"
+        }
+      ]
+    },
+    {
+      "name": "graphNodes",
+      "source": "matched",
+      "transform": [
+        {
+          "type": "flatten",
+          "fields": [
+            "graphNodeKeys"
+          ],
+          "as": [
+            "nodeKey"
+          ]
+        },
+        {
+          "type": "aggregate",
+          "groupby": [
+            "nodeKey"
+          ],
+          "ops": [
+            "count"
+          ],
+          "as": [
+            "count"
+          ]
+        },
+        {
+          "type": "lookup",
+          "from": "nodeCatalog",
+          "key": "key",
+          "fields": [
+            "nodeKey"
+          ],
+          "values": [
+            "obj_id",
+            "name",
+            "obj_type",
+            "category",
+            "level",
+            "slot"
+          ],
+          "as": [
+            "obj_id",
+            "name",
+            "obj_type",
+            "category",
+            "level",
+            "slot"
+          ],
+          "default": null
+        },
+        {
+          "type": "filter",
+          "expr": "isValid(datum.level)"
+        }
+      ]
+    },
+    {
+      "name": "graphEdges",
+      "source": "matched",
+      "transform": [
+        {
+          "type": "flatten",
+          "fields": [
+            "graphEdgeKeys"
+          ],
+          "as": [
+            "edgeKey"
+          ]
+        },
+        {
+          "type": "aggregate",
+          "groupby": [
+            "edgeKey"
+          ],
+          "ops": [
+            "count"
+          ],
+          "as": [
+            "count"
+          ]
+        },
+        {
+          "type": "formula",
+          "as": "sourceKey",
+          "expr": "split(datum.edgeKey, '>')[0]"
+        },
+        {
+          "type": "formula",
+          "as": "targetKey",
+          "expr": "split(datum.edgeKey, '>')[1]"
+        },
+        {
+          "type": "lookup",
+          "from": "nodeCatalog",
+          "key": "key",
+          "fields": [
+            "sourceKey"
+          ],
+          "values": [
+            "level",
+            "slot",
+            "name"
+          ],
+          "as": [
+            "sourceLevel",
+            "sourceSlot",
+            "sourceName"
+          ],
+          "default": null
+        },
+        {
+          "type": "lookup",
+          "from": "nodeCatalog",
+          "key": "key",
+          "fields": [
+            "targetKey"
+          ],
+          "values": [
+            "level",
+            "slot",
+            "name"
+          ],
+          "as": [
+            "targetLevel",
+            "targetSlot",
+            "targetName"
+          ],
+          "default": null
+        }
+      ]
     }
   ],
   "marks": [
@@ -371,10 +1147,284 @@
             "value": 0
           },
           "y": {
-            "value": 16
+            "value": 14
           },
           "text": {
-            "value": "Associations by device type"
+            "value": "Relationship graph"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 17
+          },
+          "fontWeight": {
+            "value": "bold"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 1060
+          },
+          "y": {
+            "value": 14
+          },
+          "text": {
+            "signal": "length(data('graphEdges')) + ' visible graph edges'"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 12
+          },
+          "fontWeight": {
+            "value": "normal"
+          },
+          "fill": {
+            "value": "#60728a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "right"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "signal": "96 + datum.level * 875/maxHops"
+          },
+          "y": {
+            "value": 47
+          },
+          "text": {
+            "field": "title"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 12
+          },
+          "fontWeight": {
+            "value": "bold"
+          },
+          "fill": {
+            "value": "#52647c"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "center"
+          }
+        }
+      },
+      "from": {
+        "data": "layers"
+      }
+    },
+    {
+      "type": "rule",
+      "encode": {
+        "update": {
+          "x": {
+            "signal": "96 + datum.sourceLevel * 875/maxHops + (datum.sourceLevel===0 ? 84 : 58)"
+          },
+          "y": {
+            "signal": "70+datum.sourceSlot*36"
+          },
+          "x2": {
+            "signal": "96 + datum.targetLevel * 875/maxHops - 60"
+          },
+          "y2": {
+            "signal": "70+datum.targetSlot*36"
+          },
+          "stroke": {
+            "value": "#96acc1"
+          },
+          "strokeWidth": {
+            "value": 1.3
+          },
+          "strokeOpacity": {
+            "value": 0.66
+          },
+          "tooltip": {
+            "signal": "datum.sourceName+' \u2192 '+datum.targetName+' \u2022 '+datum.count+' matching path(s)'"
+          }
+        }
+      },
+      "from": {
+        "data": "graphEdges"
+      }
+    },
+    {
+      "type": "symbol",
+      "encode": {
+        "update": {
+          "x": {
+            "signal": "96 + datum.targetLevel * 875/maxHops - 61"
+          },
+          "y": {
+            "signal": "70+datum.targetSlot*36"
+          },
+          "shape": {
+            "value": "triangle-right"
+          },
+          "size": {
+            "value": 35
+          },
+          "fill": {
+            "value": "#738ca4"
+          }
+        }
+      },
+      "from": {
+        "data": "graphEdges"
+      }
+    },
+    {
+      "type": "rect",
+      "encode": {
+        "update": {
+          "x": {
+            "signal": "96 + datum.level * 875/maxHops-(datum.level===0?84:58)"
+          },
+          "y": {
+            "signal": "70+datum.slot*36-14"
+          },
+          "width": {
+            "signal": "datum.level===0?168:116"
+          },
+          "height": {
+            "value": 28
+          },
+          "fill": {
+            "signal": "datum.level===0?'#263d57':scale('color',datum.category)"
+          },
+          "cornerRadius": {
+            "value": 5
+          },
+          "cursor": {
+            "value": "pointer"
+          },
+          "tooltip": {
+            "signal": "datum.obj_id+' \u2022 '+datum.name+' \u2022 click to filter'"
+          }
+        }
+      },
+      "from": {
+        "data": "graphNodes"
+      },
+      "name": "graphNode"
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "signal": "96 + datum.level * 875/maxHops"
+          },
+          "y": {
+            "signal": "70+datum.slot*36"
+          },
+          "text": {
+            "field": "name"
+          },
+          "fontSize": {
+            "value": 11
+          },
+          "fontWeight": {
+            "value": "bold"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "center"
+          },
+          "fill": {
+            "value": "white"
+          },
+          "cursor": {
+            "value": "pointer"
+          },
+          "tooltip": {
+            "signal": "datum.obj_id+' \u2022 '+datum.name+' \u2022 click to filter'"
+          }
+        }
+      },
+      "from": {
+        "data": "graphNodes"
+      },
+      "name": "graphLabel"
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 0
+          },
+          "y": {
+            "value": 316
+          },
+          "text": {
+            "signal": "length(data('matched'))===0 ? 'No graph paths match the filters.' : 'Select any node to filter by its document or terminal device ID.'"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 12
+          },
+          "fontWeight": {
+            "value": "normal"
+          },
+          "fill": {
+            "value": "#60728a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 0
+          },
+          "y": {
+            "value": 340
+          },
+          "text": {
+            "value": "Paths by terminal device type"
           },
           "baseline": {
             "value": "middle"
@@ -399,13 +1449,13 @@
       "encode": {
         "update": {
           "x": {
-            "value": 880
+            "value": 1060
           },
           "y": {
-            "value": 16
+            "value": 340
           },
           "text": {
-            "value": "COUNT OF RELATIONSHIPS"
+            "value": "COUNT OF MATCHED PATHS"
           },
           "baseline": {
             "value": "middle"
@@ -440,7 +1490,7 @@
             "field": "category"
           },
           "width": {
-            "value": 555
+            "value": 750
           },
           "height": {
             "signal": "bandwidth('category')"
@@ -557,13 +1607,10 @@
             "value": 0
           },
           "y": {
-            "value": 252
+            "value": 580
           },
           "text": {
-            "value": "Relationship results"
-          },
-          "baseline": {
-            "value": "middle"
+            "value": "Matched paths"
           },
           "font": {
             "value": "Arial"
@@ -571,11 +1618,17 @@
           "fontSize": {
             "value": 17
           },
-          "fill": {
-            "value": "#23334c"
-          },
           "fontWeight": {
             "value": "bold"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       }
@@ -585,16 +1638,13 @@
       "encode": {
         "update": {
           "x": {
-            "value": 880
+            "value": 1060
           },
           "y": {
-            "value": 252
+            "value": 580
           },
           "text": {
-            "signal": "length(data('matched')) + ' matching associations'"
-          },
-          "baseline": {
-            "value": "middle"
+            "signal": "length(data('matched')) + ' matching paths'"
           },
           "font": {
             "value": "Arial"
@@ -602,11 +1652,14 @@
           "fontSize": {
             "value": 12
           },
-          "fill": {
-            "value": "#68768b"
-          },
           "fontWeight": {
             "value": "normal"
+          },
+          "fill": {
+            "value": "#60728a"
+          },
+          "baseline": {
+            "value": "middle"
           },
           "align": {
             "value": "right"
@@ -622,13 +1675,13 @@
             "value": 0
           },
           "y": {
-            "value": 274
+            "value": 600
           },
           "width": {
-            "value": 880
+            "value": 1070
           },
           "height": {
-            "value": 32
+            "value": 26
           },
           "fill": {
             "value": "#e9eff5"
@@ -644,16 +1697,16 @@
             "value": 0
           },
           "y": {
-            "signal": "306+(datum.row-1)*rowHeight"
+            "signal": "626+(datum.row-1)*rowHeight"
           },
           "width": {
-            "value": 880
+            "value": 1070
           },
           "height": {
             "signal": "rowHeight"
           },
           "fill": {
-            "signal": "datum.row%2===0 ? '#f4f7fa' : '#ffffff'"
+            "signal": "datum.row%2===0?'#f4f7fa':'#ffffff'"
           }
         }
       },
@@ -666,28 +1719,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 12
+            "value": 10
           },
           "y": {
-            "value": 290
+            "value": 613
           },
           "text": {
             "value": "DOC ID"
           },
-          "baseline": {
-            "value": "middle"
-          },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 11
+            "value": 10
+          },
+          "fontWeight": {
+            "value": "bold"
           },
           "fill": {
             "value": "#52647c"
           },
-          "fontWeight": {
-            "value": "bold"
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       }
@@ -697,28 +1753,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 12
+            "value": 10
           },
           "y": {
-            "signal": "306+(datum.row-0.5)*rowHeight"
+            "signal": "626+(datum.row-0.5)*rowHeight"
           },
           "text": {
             "field": "from_obj_id"
           },
-          "baseline": {
-            "value": "middle"
-          },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 13
-          },
-          "fill": {
-            "value": "#23334c"
+            "value": 12
           },
           "fontWeight": {
             "value": "normal"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       },
@@ -731,28 +1790,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 100
+            "value": 75
           },
           "y": {
-            "value": 290
+            "value": 613
           },
           "text": {
             "value": "DOCUMENT"
           },
-          "baseline": {
-            "value": "middle"
-          },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 11
+            "value": 10
+          },
+          "fontWeight": {
+            "value": "bold"
           },
           "fill": {
             "value": "#52647c"
           },
-          "fontWeight": {
-            "value": "bold"
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       }
@@ -762,28 +1824,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 100
+            "value": 75
           },
           "y": {
-            "signal": "306+(datum.row-0.5)*rowHeight"
+            "signal": "626+(datum.row-0.5)*rowHeight"
           },
           "text": {
             "field": "document_name"
           },
-          "baseline": {
-            "value": "middle"
-          },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 13
-          },
-          "fill": {
-            "value": "#23334c"
+            "value": 12
           },
           "fontWeight": {
             "value": "normal"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       },
@@ -796,28 +1861,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 392
+            "value": 280
           },
           "y": {
-            "value": 290
+            "value": 613
           },
           "text": {
-            "value": "DEVICE ID"
-          },
-          "baseline": {
-            "value": "middle"
+            "value": "TARGET ID"
           },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 11
+            "value": 10
+          },
+          "fontWeight": {
+            "value": "bold"
           },
           "fill": {
             "value": "#52647c"
           },
-          "fontWeight": {
-            "value": "bold"
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       }
@@ -827,28 +1895,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 392
+            "value": 280
           },
           "y": {
-            "signal": "306+(datum.row-0.5)*rowHeight"
+            "signal": "626+(datum.row-0.5)*rowHeight"
           },
           "text": {
             "field": "to_obj_id"
           },
-          "baseline": {
-            "value": "middle"
-          },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 13
-          },
-          "fill": {
-            "value": "#23334c"
+            "value": 12
           },
           "fontWeight": {
             "value": "normal"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       },
@@ -861,28 +1932,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 485
+            "value": 373
           },
           "y": {
-            "value": 290
+            "value": 613
           },
           "text": {
-            "value": "DEVICE"
-          },
-          "baseline": {
-            "value": "middle"
+            "value": "TARGET"
           },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 11
+            "value": 10
+          },
+          "fontWeight": {
+            "value": "bold"
           },
           "fill": {
             "value": "#52647c"
           },
-          "fontWeight": {
-            "value": "bold"
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       }
@@ -892,28 +1966,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 485
+            "value": 373
           },
           "y": {
-            "signal": "306+(datum.row-0.5)*rowHeight"
+            "signal": "626+(datum.row-0.5)*rowHeight"
           },
           "text": {
             "field": "device_name"
           },
-          "baseline": {
-            "value": "middle"
-          },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 13
-          },
-          "fill": {
-            "value": "#23334c"
+            "value": 12
           },
           "fontWeight": {
             "value": "bold"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       },
@@ -926,28 +2003,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 660
+            "value": 473
           },
           "y": {
-            "value": 290
+            "value": 613
           },
           "text": {
-            "value": "DEVICE TYPE"
-          },
-          "baseline": {
-            "value": "middle"
+            "value": "TYPE"
           },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 11
+            "value": 10
+          },
+          "fontWeight": {
+            "value": "bold"
           },
           "fill": {
             "value": "#52647c"
           },
-          "fontWeight": {
-            "value": "bold"
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       }
@@ -957,28 +2037,31 @@
       "encode": {
         "update": {
           "x": {
-            "value": 660
+            "value": 473
           },
           "y": {
-            "signal": "306+(datum.row-0.5)*rowHeight"
+            "signal": "626+(datum.row-0.5)*rowHeight"
           },
           "text": {
             "field": "rel_info_filter"
-          },
-          "baseline": {
-            "value": "middle"
           },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 13
-          },
-          "fill": {
-            "value": "#23334c"
+            "value": 12
           },
           "fontWeight": {
             "value": "normal"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       },
@@ -991,28 +2074,173 @@
       "encode": {
         "update": {
           "x": {
-            "value": 12
+            "value": 560
           },
           "y": {
-            "value": 325
+            "value": 613
           },
           "text": {
-            "signal": "length(data('matched'))===0 ? 'No matching associations. Change or reset the filters.' : ''"
-          },
-          "baseline": {
-            "value": "middle"
+            "value": "HOPS"
           },
           "font": {
             "value": "Arial"
           },
           "fontSize": {
-            "value": 13
+            "value": 10
+          },
+          "fontWeight": {
+            "value": "bold"
           },
           "fill": {
-            "value": "#68768b"
+            "value": "#52647c"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 560
+          },
+          "y": {
+            "signal": "626+(datum.row-0.5)*rowHeight"
+          },
+          "text": {
+            "field": "hops"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 12
           },
           "fontWeight": {
             "value": "normal"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
+          }
+        }
+      },
+      "from": {
+        "data": "matched"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 620
+          },
+          "y": {
+            "value": 613
+          },
+          "text": {
+            "value": "DEVICE PATH (FROM DOCUMENT)"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 10
+          },
+          "fontWeight": {
+            "value": "bold"
+          },
+          "fill": {
+            "value": "#52647c"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 620
+          },
+          "y": {
+            "signal": "626+(datum.row-0.5)*rowHeight"
+          },
+          "text": {
+            "field": "device_path"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 12
+          },
+          "fontWeight": {
+            "value": "normal"
+          },
+          "fill": {
+            "value": "#21344a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
+          }
+        }
+      },
+      "from": {
+        "data": "matched"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 10
+          },
+          "y": {
+            "value": 645
+          },
+          "text": {
+            "signal": "length(data('matched'))===0?'No matching paths. Change or reset the filters.':''"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 12
+          },
+          "fontWeight": {
+            "value": "normal"
+          },
+          "fill": {
+            "value": "#60728a"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "align": {
+            "value": "left"
           }
         }
       }
@@ -1032,8 +2260,8 @@
         "tape"
       ],
       "range": [
-        44,
-        232
+        368,
+        552
       ],
       "paddingInner": 0.25,
       "paddingOuter": 0.1
@@ -1041,15 +2269,19 @@
     {
       "name": "bar",
       "type": "linear",
-      "domain": [
-        0,
-        5
-      ],
+      "domain": {
+        "data": "distribution",
+        "field": "count"
+      },
       "range": [
         0,
-        555
+        750
       ],
-      "zero": true
+      "zero": true,
+      "domainMin": 0,
+      "domainMax": {
+        "signal": "max(1, extent(pluck(data('distribution'),'count'))[1])"
+      }
     },
     {
       "name": "color",
