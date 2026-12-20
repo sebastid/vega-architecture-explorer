@@ -1,0 +1,1075 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v5.json",
+  "description": "Vega Architecture Explorer \u2013 reactive relationship traversal",
+  "width": 880,
+  "height": 700,
+  "padding": 0,
+  "autosize": {
+    "type": "none",
+    "contains": "padding"
+  },
+  "signals": [
+    {
+      "name": "documentSearch",
+      "value": ""
+    },
+    {
+      "name": "deviceSearch",
+      "value": ""
+    },
+    {
+      "name": "deviceType",
+      "value": "All"
+    },
+    {
+      "name": "rowHeight",
+      "value": 38
+    },
+    {
+      "name": "height",
+      "update": "306 + max(1,length(data('matched')))*rowHeight"
+    }
+  ],
+  "data": [
+    {
+      "name": "documents",
+      "values": [
+        {
+          "obj_id": "D01",
+          "name": "Network Architecture"
+        },
+        {
+          "obj_id": "D02",
+          "name": "Security Policy"
+        },
+        {
+          "obj_id": "D03",
+          "name": "Backup Strategy"
+        },
+        {
+          "obj_id": "D04",
+          "name": "Infrastructure Design"
+        },
+        {
+          "obj_id": "D05",
+          "name": "Disaster Recovery"
+        },
+        {
+          "obj_id": "D06",
+          "name": "Operations Manual"
+        }
+      ]
+    },
+    {
+      "name": "devices",
+      "values": [
+        {
+          "obj_id": "V01",
+          "name": "SRV-01"
+        },
+        {
+          "obj_id": "V02",
+          "name": "SRV-02"
+        },
+        {
+          "obj_id": "V03",
+          "name": "SW-01"
+        },
+        {
+          "obj_id": "V04",
+          "name": "RTR-01"
+        },
+        {
+          "obj_id": "V05",
+          "name": "SAN-01"
+        },
+        {
+          "obj_id": "V06",
+          "name": "FW-01"
+        },
+        {
+          "obj_id": "V07",
+          "name": "TAPE-01"
+        }
+      ]
+    },
+    {
+      "name": "relationships",
+      "values": [
+        {
+          "from_obj_id": "D01",
+          "to_obj_id": "V03",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "switch"
+        },
+        {
+          "from_obj_id": "D01",
+          "to_obj_id": "V04",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "router"
+        },
+        {
+          "from_obj_id": "D01",
+          "to_obj_id": "V06",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "firewall"
+        },
+        {
+          "from_obj_id": "D02",
+          "to_obj_id": "V06",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "firewall"
+        },
+        {
+          "from_obj_id": "D02",
+          "to_obj_id": "V01",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "server"
+        },
+        {
+          "from_obj_id": "D03",
+          "to_obj_id": "V05",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "storage"
+        },
+        {
+          "from_obj_id": "D03",
+          "to_obj_id": "V07",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "tape"
+        },
+        {
+          "from_obj_id": "D04",
+          "to_obj_id": "V01",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "server"
+        },
+        {
+          "from_obj_id": "D04",
+          "to_obj_id": "V02",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "server"
+        },
+        {
+          "from_obj_id": "D04",
+          "to_obj_id": "V03",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "switch"
+        },
+        {
+          "from_obj_id": "D05",
+          "to_obj_id": "V02",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "server"
+        },
+        {
+          "from_obj_id": "D05",
+          "to_obj_id": "V05",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "storage"
+        },
+        {
+          "from_obj_id": "D05",
+          "to_obj_id": "V07",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "tape"
+        },
+        {
+          "from_obj_id": "D06",
+          "to_obj_id": "V01",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "server"
+        },
+        {
+          "from_obj_id": "D06",
+          "to_obj_id": "V04",
+          "from_obj_type": "Document",
+          "to_obj_type": "Device",
+          "rel_info_filter": "router"
+        }
+      ]
+    },
+    {
+      "name": "matched",
+      "source": "relationships",
+      "transform": [
+        {
+          "type": "filter",
+          "expr": "datum.from_obj_type === 'Document' && datum.to_obj_type === 'Device' && (deviceType === 'All' || datum.rel_info_filter === deviceType)"
+        },
+        {
+          "type": "lookup",
+          "from": "documents",
+          "key": "obj_id",
+          "fields": [
+            "from_obj_id"
+          ],
+          "values": [
+            "name"
+          ],
+          "as": [
+            "document_name"
+          ],
+          "default": null
+        },
+        {
+          "type": "lookup",
+          "from": "devices",
+          "key": "obj_id",
+          "fields": [
+            "to_obj_id"
+          ],
+          "values": [
+            "name"
+          ],
+          "as": [
+            "device_name"
+          ],
+          "default": null
+        },
+        {
+          "type": "filter",
+          "expr": "isValid(datum.document_name) && isValid(datum.device_name) && (indexof(lower(datum.document_name),lower(documentSearch))>=0 || indexof(lower(datum.from_obj_id),lower(documentSearch))>=0) && (indexof(lower(datum.device_name),lower(deviceSearch))>=0 || indexof(lower(datum.to_obj_id),lower(deviceSearch))>=0)"
+        },
+        {
+          "type": "collect",
+          "sort": {
+            "field": [
+              "document_name",
+              "device_name"
+            ],
+            "order": [
+              "ascending",
+              "ascending"
+            ]
+          }
+        },
+        {
+          "type": "window",
+          "ops": [
+            "row_number"
+          ],
+          "as": [
+            "row"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "typeDomain",
+      "values": [
+        {
+          "category": "server",
+          "color": "#247b9f"
+        },
+        {
+          "category": "switch",
+          "color": "#228879"
+        },
+        {
+          "category": "router",
+          "color": "#7865bd"
+        },
+        {
+          "category": "storage",
+          "color": "#ce873d"
+        },
+        {
+          "category": "firewall",
+          "color": "#bc596a"
+        },
+        {
+          "category": "tape",
+          "color": "#64748b"
+        }
+      ]
+    },
+    {
+      "name": "counts",
+      "source": "matched",
+      "transform": [
+        {
+          "type": "aggregate",
+          "groupby": [
+            "rel_info_filter"
+          ],
+          "ops": [
+            "count"
+          ],
+          "as": [
+            "count"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "distribution",
+      "source": "typeDomain",
+      "transform": [
+        {
+          "type": "lookup",
+          "from": "counts",
+          "key": "rel_info_filter",
+          "fields": [
+            "category"
+          ],
+          "values": [
+            "count"
+          ],
+          "as": [
+            "count"
+          ],
+          "default": 0
+        }
+      ]
+    },
+    {
+      "name": "kpis",
+      "source": "matched",
+      "transform": [
+        {
+          "type": "aggregate",
+          "fields": [
+            "from_obj_id",
+            "to_obj_id",
+            null
+          ],
+          "ops": [
+            "distinct",
+            "distinct",
+            "count"
+          ],
+          "as": [
+            "documents",
+            "devices",
+            "associations"
+          ]
+        }
+      ]
+    }
+  ],
+  "marks": [
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 0
+          },
+          "y": {
+            "value": 16
+          },
+          "text": {
+            "value": "Associations by device type"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 17
+          },
+          "fill": {
+            "value": "#23334c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 880
+          },
+          "y": {
+            "value": 16
+          },
+          "text": {
+            "value": "COUNT OF RELATIONSHIPS"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 10
+          },
+          "fill": {
+            "value": "#68768b"
+          },
+          "fontWeight": {
+            "value": "normal"
+          },
+          "align": {
+            "value": "right"
+          }
+        }
+      }
+    },
+    {
+      "type": "rect",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 112
+          },
+          "y": {
+            "scale": "category",
+            "field": "category"
+          },
+          "width": {
+            "value": 555
+          },
+          "height": {
+            "signal": "bandwidth('category')"
+          },
+          "fill": {
+            "value": "#eef2f7"
+          }
+        }
+      },
+      "from": {
+        "data": "distribution"
+      }
+    },
+    {
+      "type": "rect",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 112
+          },
+          "y": {
+            "scale": "category",
+            "field": "category"
+          },
+          "width": {
+            "scale": "bar",
+            "field": "count"
+          },
+          "height": {
+            "signal": "bandwidth('category')"
+          },
+          "fill": {
+            "field": "color"
+          }
+        }
+      },
+      "from": {
+        "data": "distribution"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 0
+          },
+          "y": {
+            "signal": "scale('category',datum.category)+bandwidth('category')/2"
+          },
+          "text": {
+            "field": "category"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 13
+          },
+          "fill": {
+            "value": "#43536b"
+          },
+          "fontWeight": {
+            "value": "normal"
+          }
+        }
+      },
+      "from": {
+        "data": "distribution"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "signal": "122+scale('bar',datum.count)"
+          },
+          "y": {
+            "signal": "scale('category',datum.category)+bandwidth('category')/2"
+          },
+          "text": {
+            "field": "count"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 13
+          },
+          "fill": {
+            "value": "#23334c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      },
+      "from": {
+        "data": "distribution"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 0
+          },
+          "y": {
+            "value": 252
+          },
+          "text": {
+            "value": "Relationship results"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 17
+          },
+          "fill": {
+            "value": "#23334c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 880
+          },
+          "y": {
+            "value": 252
+          },
+          "text": {
+            "signal": "length(data('matched')) + ' matching associations'"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 12
+          },
+          "fill": {
+            "value": "#68768b"
+          },
+          "fontWeight": {
+            "value": "normal"
+          },
+          "align": {
+            "value": "right"
+          }
+        }
+      }
+    },
+    {
+      "type": "rect",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 0
+          },
+          "y": {
+            "value": 274
+          },
+          "width": {
+            "value": 880
+          },
+          "height": {
+            "value": 32
+          },
+          "fill": {
+            "value": "#e9eff5"
+          }
+        }
+      }
+    },
+    {
+      "type": "rect",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 0
+          },
+          "y": {
+            "signal": "306+(datum.row-1)*rowHeight"
+          },
+          "width": {
+            "value": 880
+          },
+          "height": {
+            "signal": "rowHeight"
+          },
+          "fill": {
+            "signal": "datum.row%2===0 ? '#f4f7fa' : '#ffffff'"
+          }
+        }
+      },
+      "from": {
+        "data": "matched"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 12
+          },
+          "y": {
+            "value": 290
+          },
+          "text": {
+            "value": "DOC ID"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 11
+          },
+          "fill": {
+            "value": "#52647c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 12
+          },
+          "y": {
+            "signal": "306+(datum.row-0.5)*rowHeight"
+          },
+          "text": {
+            "field": "from_obj_id"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 13
+          },
+          "fill": {
+            "value": "#23334c"
+          },
+          "fontWeight": {
+            "value": "normal"
+          }
+        }
+      },
+      "from": {
+        "data": "matched"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 100
+          },
+          "y": {
+            "value": 290
+          },
+          "text": {
+            "value": "DOCUMENT"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 11
+          },
+          "fill": {
+            "value": "#52647c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 100
+          },
+          "y": {
+            "signal": "306+(datum.row-0.5)*rowHeight"
+          },
+          "text": {
+            "field": "document_name"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 13
+          },
+          "fill": {
+            "value": "#23334c"
+          },
+          "fontWeight": {
+            "value": "normal"
+          }
+        }
+      },
+      "from": {
+        "data": "matched"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 392
+          },
+          "y": {
+            "value": 290
+          },
+          "text": {
+            "value": "DEVICE ID"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 11
+          },
+          "fill": {
+            "value": "#52647c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 392
+          },
+          "y": {
+            "signal": "306+(datum.row-0.5)*rowHeight"
+          },
+          "text": {
+            "field": "to_obj_id"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 13
+          },
+          "fill": {
+            "value": "#23334c"
+          },
+          "fontWeight": {
+            "value": "normal"
+          }
+        }
+      },
+      "from": {
+        "data": "matched"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 485
+          },
+          "y": {
+            "value": 290
+          },
+          "text": {
+            "value": "DEVICE"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 11
+          },
+          "fill": {
+            "value": "#52647c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 485
+          },
+          "y": {
+            "signal": "306+(datum.row-0.5)*rowHeight"
+          },
+          "text": {
+            "field": "device_name"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 13
+          },
+          "fill": {
+            "value": "#23334c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      },
+      "from": {
+        "data": "matched"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 660
+          },
+          "y": {
+            "value": 290
+          },
+          "text": {
+            "value": "DEVICE TYPE"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 11
+          },
+          "fill": {
+            "value": "#52647c"
+          },
+          "fontWeight": {
+            "value": "bold"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 660
+          },
+          "y": {
+            "signal": "306+(datum.row-0.5)*rowHeight"
+          },
+          "text": {
+            "field": "rel_info_filter"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 13
+          },
+          "fill": {
+            "value": "#23334c"
+          },
+          "fontWeight": {
+            "value": "normal"
+          }
+        }
+      },
+      "from": {
+        "data": "matched"
+      }
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {
+            "value": 12
+          },
+          "y": {
+            "value": 325
+          },
+          "text": {
+            "signal": "length(data('matched'))===0 ? 'No matching associations. Change or reset the filters.' : ''"
+          },
+          "baseline": {
+            "value": "middle"
+          },
+          "font": {
+            "value": "Arial"
+          },
+          "fontSize": {
+            "value": 13
+          },
+          "fill": {
+            "value": "#68768b"
+          },
+          "fontWeight": {
+            "value": "normal"
+          }
+        }
+      }
+    }
+  ],
+  "background": "#ffffff",
+  "scales": [
+    {
+      "name": "category",
+      "type": "band",
+      "domain": [
+        "server",
+        "switch",
+        "router",
+        "storage",
+        "firewall",
+        "tape"
+      ],
+      "range": [
+        44,
+        232
+      ],
+      "paddingInner": 0.25,
+      "paddingOuter": 0.1
+    },
+    {
+      "name": "bar",
+      "type": "linear",
+      "domain": [
+        0,
+        5
+      ],
+      "range": [
+        0,
+        555
+      ],
+      "zero": true
+    },
+    {
+      "name": "color",
+      "type": "ordinal",
+      "domain": [
+        "server",
+        "switch",
+        "router",
+        "storage",
+        "firewall",
+        "tape"
+      ],
+      "range": [
+        "#247b9f",
+        "#228879",
+        "#7865bd",
+        "#ce873d",
+        "#bc596a",
+        "#64748b"
+      ]
+    }
+  ]
+}
